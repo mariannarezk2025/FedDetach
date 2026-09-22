@@ -1,0 +1,29 @@
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local configuration and editor files
+.env
+.env.*
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Downloaded datasets and generated experiment artifacts
+/datasets/
+/results/
+*.pt
+*.pth
+*.zip
+*.parquet
+*.csv
+
+# Notebook execution artifacts
+.ipynb_checkpoints/
+notebooks/*_executed.ipynb

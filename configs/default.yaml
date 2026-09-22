@@ -1,0 +1,56 @@
+# Fast, self-contained configuration for implementation smoke tests.
+experiment_profile: smoke_test
+seed: 42
+training_seed: 42
+output_dir: results
+
+dataset:
+  name: synthetic
+  synthetic:
+    n_samples: 6000
+    n_features: 66
+    n_classes: 8
+    class_sep: 1.6
+    rare_class: 7
+
+federation:
+  n_clients: 5
+  participation: 1.0
+  rounds: 15
+  local_epochs: 2
+  batch_size: 64
+  lr: 0.05
+  partition:
+    scheme: dirichlet
+    beta: 0.5
+    min_per_client: 40
+    rare_class_client: 0
+    rare_class_share: 0.9
+  ref_fraction: 0.05
+  test_fraction: 0.20
+
+model:
+  name: mlp
+  hidden: [128, 64]
+  dropout: 0.0
+
+blocks:
+  scheme: layer_group
+  n_groups: 4
+
+router:
+  alpha: 0.5
+  tau: 0.30
+  kappa: 12.0
+  eta: 1.0
+  gamma_u: 50.0
+  gamma_s: 10.0
+  epsilon: 1.0e-8
+  T_R: 5
+  delta: 0.05
+  lambda_s: 0.1
+  exact_usefulness_check: false
+
+unlearning:
+  forget_client: 0
+  run_retrain_baseline: true
