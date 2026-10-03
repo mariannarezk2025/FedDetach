@@ -22,6 +22,7 @@ be optimized without crossing the client-local SGD boundary.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+import random
 from typing import Dict, List, Optional, Tuple
 
 import torch
@@ -85,6 +86,9 @@ class RoutingRecord:
     usefulness_approximation_error: Optional[float] = None
 
 
+ABLATIONS = ("none", "no_redundancy", "no_locs", "random")
+
+
 @dataclass
 class KnowledgeRouter:
     cfg: dict
@@ -96,6 +100,8 @@ class KnowledgeRouter:
     last_locs_context: Optional[LOCSOptimizationContext] = field(
         default=None, init=False, repr=False
     )
+    # Random-routing ablation draws its masks from this generator.
+    _ablation_rng: Optional[random.Random] = field(default=None, init=False, repr=False)
 
     def route(
         self,
@@ -112,6 +118,13 @@ class KnowledgeRouter:
         alpha, tau, delta_u = r["alpha"], r["tau"], r["delta"]
         kappa, eta, eps = r["kappa"], r["eta"], r["epsilon"]
         gamma_u, gamma_s, T_R = r["gamma_u"], r["gamma_s"], r["T_R"]
+        # Component ablations (not the paper method). Agreement and usefulness
+        # are ablated through alpha (1 and 0); these cover the remaining parts.
+        ablation = r.get("ablation", "none")
+        if ablation not in ABLATIONS:
+            raise ValueError(f"router.ablation must be one of {ABLATIONS}, got {ablation!r}")
+        if ablation == "random" and self._ablation_rng is None:
+            self._ablation_rng = random.Random(self.cfg.get("training_seed", self.cfg["seed"]))
 
         clients = sorted(deltas.keys())
         block_ids = self.partitioner.block_ids
@@ -175,6 +188,8 @@ class KnowledgeRouter:
                 if i in audited_here and len(clients) > 1:
                     Q = remaining_client_basis(per_client, exclude=i, eps=eps)  # Eq. 14
                     self.R_cache[(i, k)] = redundancy_score(blocks[i][k], Q, eps)  # Eqs. 15–16
+                if ablation == "no_redundancy":
+                    self.R_cache[(i, k)] = 1.0
                 R_used[(i, k)] = self.R_cache.get((i, k), 1.0)
 
         # ---- 5. Initial sharedness + masks (Eq. 25 / Algorithm 1) -------
@@ -210,7 +225,7 @@ class KnowledgeRouter:
             )                                                                    # Eqs. 19–20
             for k in block_ids:
                 if audit[(i, k)]:
-                    self.I_cache[(i, k)] = res[k]["I"]
+                    self.I_cache[(i, k)] = 1.0 if ablation == "no_locs" else res[k]["I"]
                     locs_d.append(res[k]["d_loo"])
 
         # L_LOCS (Eq. 22) over the audited pairs actually evaluated at t.
@@ -225,6 +240,8 @@ class KnowledgeRouter:
                 I_used = self.I_cache.get((i, k), 1.0)
                 s_star = final_sharedness(I_used, S0[(i, k)])          # Eq. 26
                 m = final_mask(s_star, kappa, tau)                     # Eq. 27
+                if ablation == "random":
+                    m = 1.0 if self._ablation_rng.random() < float(r["random_shared_prob"]) else 0.0
                 sh, er = split_block(blocks[i][k], m)                  # Eq. 28
                 shared_blocks[i][k] = sh
                 erasable_blocks[i][k] = er

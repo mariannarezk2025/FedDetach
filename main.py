@@ -295,11 +295,25 @@ def main() -> None:
 
     # ---------------- Retraining gold standard (baseline only) ----------------
     if cfg["unlearning"].get("run_retrain_baseline", True):
-        t0 = time.perf_counter()
-        theta_retrain = retrain_without(
-            cfg, model_init, clients, fc, X_ref, y_ref, X_test, y_test
-        )
-        retrain_seconds = time.perf_counter() - t0
+        # Retraining never uses the router, so router-only sweeps can reuse the
+        # reference model of an earlier run with the same data, partition and
+        # seed instead of recomputing it.
+        retrain_checkpoint = cfg["unlearning"].get("retrain_checkpoint")
+        if retrain_checkpoint:
+            retrain_checkpoint = Path(retrain_checkpoint)
+            theta_retrain = torch.load(retrain_checkpoint, map_location="cpu")
+            source_results = retrain_checkpoint.parent / "results.json"
+            retrain_seconds = (
+                json.loads(source_results.read_text(encoding="utf-8"))["retrain_seconds"]
+                if source_results.exists() else float("nan")
+            )
+            results["retrain_reused_from"] = str(retrain_checkpoint)
+        else:
+            t0 = time.perf_counter()
+            theta_retrain = retrain_without(
+                cfg, model_init, clients, fc, X_ref, y_ref, X_test, y_test
+            )
+            retrain_seconds = time.perf_counter() - t0
         torch.save(theta_retrain, out_dir / "theta_retrain.pt")
         results.update(
             {

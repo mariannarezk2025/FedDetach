@@ -282,6 +282,41 @@ For figures, point the notebook at any aggregate directory through the
 `FEDDETACH_RESULTS_DIR` environment variable and open
 `notebooks/paper_figures.ipynb`.
 
+## Ablation and sensitivity sweeps (DataSense, 5 clients)
+
+Three scripts vary the router on `configs/datasense.yaml` with data from
+`datasets/datasense` (override with `--config` / `--data-path`), over seeds
+7, 21, 42, 84, 123. Run the 5-client default first; the scripts take it from
+`--baseline-dir` as the full-model / default row.
+
+```bash
+python -m experiments.run_matrix --config configs/datasense.yaml --data-path datasets/datasense --clients 5 --seeds 7 21 42 84 123
+
+python experiments/run_ablation_sweep.py --baseline-dir results --reuse-retrain --jobs 3
+python experiments/run_tau_sweep.py      --baseline-dir results --reuse-retrain --jobs 3
+python experiments/run_routing_sweep.py  --baseline-dir results --reuse-retrain --jobs 3
+```
+
+| Script | Varies | Output (`results/...`) |
+|---|---|---|
+| `run_ablation_sweep.py` | w/o Agreement (`alpha=0`), w/o Usefulness (`alpha=1`), w/o Redundancy (R = 1), w/o LOCS (I = 1, `lambda_s=0`), Random Routing | `ablation_datasense_n5/ablation_summary.csv`, `ablation_per_seed.csv` |
+| `run_tau_sweep.py` | `router.tau` in 0.20, 0.25, 0.35, 0.40 (default 0.30 from the baseline) | `tau_sweep_datasense_n5/tau_sweep_summary.csv`, `tau_sweep_per_seed.csv` |
+| `run_routing_sweep.py` | one at a time: K (`blocks.n_groups`) 2, 3, 6; `router.T_R` 3, 7; `router.delta` 0.03, 0.08 | `routing_sweep_datasense_n5/routing_sweep_summary.csv`, `routing_sweep_per_seed.csv` |
+
+Every run uses `--seed`, so its client partition matches the baseline run with
+the same seed. `--reuse-retrain` loads that baseline's `theta_retrain.pt`
+(set through `unlearning.retrain_checkpoint`) instead of retraining; this is
+valid because retraining never uses the router. Random Routing shares each
+block with probability equal to the full model's mean shared ratio in
+`--baseline-dir`, or `--random-shared-prob P`. The component ablations are
+selected with `router.ablation` (`none`, `no_redundancy`, `no_locs`,
+`random`) and are not part of the paper method.
+
+Finished runs are skipped, so a sweep can be stopped and restarted.
+`--aggregate-only` rebuilds the CSVs from finished runs; `--seeds`,
+`--variants`, `--taus`, `--K`, `--T-R`, `--delta` and `--jobs` change what is
+run.
+
 ## Runtime options
 
 Command-line options take precedence over environment variables and YAML.
@@ -334,7 +369,7 @@ configs/       paper and smoke-test YAML profiles
 data/          dataset registry, adapters, and partitioning
 docs/          component documentation (start with docs/README.md)
 evaluation/    predictive and cost metrics
-experiments/   run matrix, aggregation, and retraining reference
+experiments/   run matrix, aggregation, retraining reference, ablation/sensitivity sweeps
 federated/     clients, server, aggregation, and block partitioning
 models/        tabular model definitions
 notebooks/     parameterized publication figures
