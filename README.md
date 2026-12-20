@@ -32,9 +32,8 @@ client's erasable component without post-request optimization.
   settings.
 - Per-round routing/loss diagnostics, aggregate statistics, and plotting tools.
 
-The ablation (Table 11) and sensitivity (Tables 12 and 13) sweeps are
-included under `experiments/`. The external federated-unlearning baselines of
-Table 3 (FedEraser, PGA, FedSGT, FUSED) are not included in this repository.
+The ablation and sensitivity sweeps are
+included under `experiments/`. 
 
 ## Documentation
 
@@ -377,25 +376,3 @@ tests/         architecture and regression tests
 unlearning/    erasable memory, detachment, and verification
 ```
 
-Downloaded datasets, virtual environments, generated results, checkpoints,
-and executed notebooks are intentionally excluded from source control. Dataset
-licenses apply independently; do not redistribute the archives with this
-repository. This repository currently has no project license, so choose and
-add one before public distribution.
-
-## Reproducibility note
-
-The supplied real-data configs (`configs/datasense.yaml`,
-`configs/edge_iiotset.yaml`) follow Section 6.1 of the manuscript: full
-selected files, non-numeric fields dropped, residual MLP, SGD with Nesterov
-momentum, class-weighted cross-entropy, up to 40 rounds with deletion-aware
-early stopping, and `tau=0.15`. `experiments/paper_profile.py` checks every
-run against this profile and records any deviation in `dataset_summary.json`.
-Results from earlier local artifacts (100,000-row subsets, categorical hashing,
-the plain MLP, Adam, weight decay or gradient clipping) do not use this profile
-and should not be combined with runs of it.
-
-The prediction JS metric reported in the paper tables
-(`paper_metrics.prediction_js_distance_to_retrain`) is the Jensen–Shannon
-distance, the square root of the JS divergence. The divergence is also saved
-as `prediction_js_divergence_to_retrain`.
