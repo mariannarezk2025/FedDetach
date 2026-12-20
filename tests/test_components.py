@@ -64,6 +64,7 @@ from router.usefulness import (
 )
 from unlearning.erasable_memory import ErasableMemory
 from unlearning.structural_detachment import effective_model, preview_detach, structural_detach
+from unlearning.verification import js_distance, js_divergence
 
 torch.manual_seed(0)
 
@@ -773,3 +774,32 @@ def test_dirichlet_partition_preserves_labels():
     sizes = np.array([[np.sum(y[p] == c) for c in range(5)] for p in parts], dtype=float)
     props = sizes / sizes.sum(axis=1, keepdims=True)
     assert props.std(axis=0).mean() > 0.02                   # actually non-IID
+
+
+def test_js_distance_is_square_root_of_per_sample_divergence():
+    torch.manual_seed(0)
+    model = MLP(6, 3, [8])
+    theta_a = {n: p.detach().clone() for n, p in model.state_dict().items()}
+    theta_b = {n: p + 0.3 * torch.randn_like(p) for n, p in theta_a.items()}
+    X = torch.randn(1, 6)  # one sample: mean of sqrt == sqrt of mean
+    d = js_distance(model, theta_a, theta_b, X)
+    assert d == pytest.approx(js_divergence(model, theta_a, theta_b, X) ** 0.5, rel=1e-5)
+    assert js_distance(model, theta_a, theta_a, torch.randn(4, 6)) == pytest.approx(0.0, abs=1e-6)
+
+
+@pytest.mark.parametrize("path", [
+    "configs/datasense.yaml", "configs/edge_iiotset.yaml",
+])
+def test_real_data_configs_follow_section_6_1(path):
+    with open(path, encoding="utf-8") as handle:
+        cfg = yaml.safe_load(handle)
+    summary = {
+        "all_configured_rows_used": True,
+        "matches_expected_class_set": True,
+        "class_names": ["benign", "attack"],
+    }
+    alignment = paper_alignment_summary(cfg, summary)
+    assert alignment["matches_declared_paper_profile"], alignment["deviations"]
+    assert cfg["model"]["name"] == "residual_mlp"
+    assert cfg["federation"]["rounds"] == 40
+    assert cfg["router"]["tau"] == 0.15

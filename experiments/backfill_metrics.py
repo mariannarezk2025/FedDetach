@@ -14,7 +14,7 @@ from data.partition import build_partitions
 from data.registry import get_dataset
 from evaluation.metrics import classification_report
 from models.mlp import build_model
-from unlearning.verification import membership_inference_auc
+from unlearning.verification import js_distance, js_divergence, membership_inference_auc
 
 
 def _routing_summary(path: str) -> dict:
@@ -76,6 +76,8 @@ def backfill(run_dir: str) -> None:
     if os.path.exists(retrain_path):
         retrain = load("theta_retrain.pt")
         results["retrain_global"] = classification_report(model, retrain, X_test, y_test, class_names)
+        results["js_divergence_vs_retrain"] = js_divergence(model, after, retrain, X_test)
+        results["js_distance_vs_retrain"] = js_distance(model, after, retrain, X_test)
         results["retrain_forgotten_client"] = classification_report(model, retrain, Xf, yf, class_names)
         results["mia_auc_retrain"] = membership_inference_auc(
             model, retrain, Xf, yf, X_test, y_test
@@ -90,7 +92,8 @@ def backfill(run_dir: str) -> None:
         "mcc": report_after["matthews_corrcoef"],
         "fpr": report_after["false_positive_rate"],
         "retain_accuracy": report_retained["accuracy"],
-        "prediction_js_distance_to_retrain": results.get("js_divergence_vs_retrain"),
+        "prediction_js_distance_to_retrain": results.get("js_distance_vs_retrain"),
+        "prediction_js_divergence_to_retrain": results.get("js_divergence_vs_retrain"),
         "mia_auc_before": mia_before,
         "mia_auc_after": mia_after,
         "mia_auc_retrain": results.get("mia_auc_retrain"),

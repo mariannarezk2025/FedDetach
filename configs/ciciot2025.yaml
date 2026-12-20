@@ -50,10 +50,30 @@ dataset:
 federation:
   n_clients: 5
   participation: 1.0
-  rounds: 15
+  # Section 6.1.2: at most 40 rounds; the reported model is the checkpoint
+  # chosen by deletion-aware early stopping.
+  rounds: 40
   local_epochs: 2
   batch_size: 64
   lr: 0.05
+  momentum: 0.9
+  nesterov: true
+  weight_decay: 0.0
+  # Class-weighted cross-entropy (weights derived from the reference set).
+  class_balanced_loss: true
+  class_weight_power: 0.25
+  class_weight_max: 3.0
+  early_stopping:
+    enabled: true
+    monitor: f1_macro
+    min_rounds: 10
+    patience: 6
+    min_delta: 0.001
+    deletion_aware:
+      enabled: true
+      clients: forget_client
+      monitor: f1_macro
+      max_drop: 0.05
   partition:
     scheme: dirichlet
     beta: 0.5
@@ -62,9 +82,12 @@ federation:
   test_fraction: 0.20
 
 model:
-  name: mlp
-  hidden: [128, 64]
-  dropout: 0.0
+  # Section 6.1.2: residual MLP, 256 units, three residual blocks,
+  # GELU, dropout 0.1, layer normalization.
+  name: residual_mlp
+  width: 256
+  n_blocks: 3
+  dropout: 0.1
 
 blocks:
   scheme: layer_group
@@ -72,7 +95,7 @@ blocks:
 
 router:
   alpha: 0.5
-  tau: 0.30
+  tau: 0.15
   kappa: 12.0
   eta: 1.0
   gamma_u: 50.0

@@ -27,14 +27,14 @@ Each deviation is a readable sentence. What is checked:
 
 | Area | Rule |
 |------|------|
-| Training | Participation 1.0, 15 rounds, 2 local epochs, batch size 64, learning rate 0.05 |
+| Training | Participation 1.0, 40 rounds, 2 local epochs, batch size 64, learning rate 0.05 |
 | Splits | Reference fraction 0.05, test fraction 0.20 |
-| Model and blocks | `mlp` with `[128, 64]`, no dropout, `layer_group` with 4 groups |
+| Model and blocks | `residual_mlp` with width 256, 3 residual blocks, dropout 0.1, `layer_group` with 4 groups |
 | Router | All values in [Knowledge Router](06-router.md), including `lambda_s: 0.1` |
 | Unlearning | Forget client 0 |
 | Client count | 5, 10, or 20 |
-| Optimizer extras | Momentum, weight decay, Nesterov, label smoothing, gradient clipping, and class-balanced loss must be off |
-| Early stopping | Must be off (the paper runs all 15 rounds) |
+| Optimizer | Momentum 0.9, Nesterov and class-balanced loss must be on; weight decay, label smoothing and gradient clipping must be off |
+| Early stopping | Must be on, with deletion-aware checkpoint selection |
 | Data | No row cap, no categorical hashing, every configured row used, observed classes equal `expected_classes`, and a benign or normal class present |
 
 The partition scheme and `beta` are not checked because the manuscript does not
@@ -81,9 +81,8 @@ Aggregate one dataset and one client count at a time. The command checks that:
 
 That last rule means a run must have used deletion-aware early stopping
 (`federation.early_stopping`, see [Training](05-training.md)), because that is
-what records `best_round` and the reference scores. The unmodified paper
-profile trains all 15 rounds with early stopping off, so it has no selected
-checkpoint and is rejected.
+what records `best_round` and the reference scores. The paper configs enable
+it.
 
 For a dataset without a benign class, the three attack-detection metrics are
 optional and omitted from the summary. For any other dataset, a missing attack

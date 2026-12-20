@@ -32,10 +32,9 @@ client's erasable component without post-request optimization.
   settings.
 - Per-round routing/loss diagnostics, aggregate statistics, and plotting tools.
 
-External unlearning baselines and the manuscript's ablation/sensitivity suites
-are not implemented in this repository. They should not be described as
-reproduced by this code unless their implementations and run artifacts are
-added separately.
+The ablation (Table 11) and sensitivity (Tables 12 and 13) sweeps are
+included under `experiments/`. The external federated-unlearning baselines of
+Table 3 (FedEraser, PGA, FedSGT, FUSED) are not included in this repository.
 
 ## Documentation
 
@@ -224,16 +223,16 @@ Such a run is automatically marked as non-paper-aligned.
 |---|---:|
 | Client counts | 5, 10, 20 |
 | Client participation | 100% |
-| Communication rounds | 15 |
+| Communication rounds | at most 40, deletion-aware early stopping |
 | Local epochs | 2 |
 | Batch size | 64 |
-| Optimizer | vanilla SGD |
+| Optimizer | SGD, Nesterov momentum 0.9 |
 | Learning rate | 0.05 |
-| Task loss | ordinary cross-entropy |
-| Model | MLP: 128-ReLU, 64-ReLU, linear head |
-| Effective parameter blocks | 3 |
+| Task loss | class-weighted cross-entropy |
+| Model | residual MLP: 256-unit input layer (GELU), 3 residual blocks (2 × 256 GELU, dropout 0.1, skip, LayerNorm), linear head |
+| Parameter blocks `K` | 4 (layer groups) |
 | `alpha` | 0.5 |
-| `tau` | 0.30 |
+| `tau` | 0.15 |
 | `kappa` | 12 |
 | `delta` | 0.05 |
 | `T_R` | 5 |
@@ -300,8 +299,8 @@ python experiments/run_routing_sweep.py  --baseline-dir results --reuse-retrain 
 | Script | Varies | Output (`results/...`) |
 |---|---|---|
 | `run_ablation_sweep.py` | w/o Agreement (`alpha=0`), w/o Usefulness (`alpha=1`), w/o Redundancy (R = 1), w/o LOCS (I = 1, `lambda_s=0`), Random Routing | `ablation_datasense_n5/ablation_summary.csv`, `ablation_per_seed.csv` |
-| `run_tau_sweep.py` | `router.tau` in 0.20, 0.25, 0.35, 0.40 (default 0.30 from the baseline) | `tau_sweep_datasense_n5/tau_sweep_summary.csv`, `tau_sweep_per_seed.csv` |
-| `run_routing_sweep.py` | one at a time: K (`blocks.n_groups`) 2, 3, 6; `router.T_R` 3, 7; `router.delta` 0.03, 0.08 | `routing_sweep_datasense_n5/routing_sweep_summary.csv`, `routing_sweep_per_seed.csv` |
+| `run_tau_sweep.py` | `router.tau` in 0.05, 0.10, 0.20, 0.25 (default 0.15 from the baseline) | `tau_sweep_datasense_n5/tau_sweep_summary.csv`, `tau_sweep_per_seed.csv` |
+| `run_routing_sweep.py` | one at a time: K (`blocks.n_groups`) 1, 2, 3, 6; `router.T_R` 3, 7; `router.delta` 0.03, 0.08 | `routing_sweep_datasense_n5/routing_sweep_summary.csv`, `routing_sweep_per_seed.csv` |
 
 Every run uses `--seed`, so its client partition matches the baseline run with
 the same seed. `--reuse-retrain` loads that baseline's `theta_retrain.pt`
@@ -386,9 +385,17 @@ add one before public distribution.
 
 ## Reproducibility note
 
-Earlier local artifacts produced from a 100,000-row subset, a residual MLP,
-categorical hashing, `tau=0.15`, class weighting, momentum, or early stopping
-are not runs of the declared Section 6.1 profile. Do not combine them with new
-results. The supplied real-data configs use the full selected files and the
-declared plain-MLP/vanilla-SGD settings; all paper tables should be regenerated
-from those runs after the dataset checks pass.
+The supplied real-data configs (`configs/datasense.yaml`,
+`configs/edge_iiotset.yaml`) follow Section 6.1 of the manuscript: full
+selected files, non-numeric fields dropped, residual MLP, SGD with Nesterov
+momentum, class-weighted cross-entropy, up to 40 rounds with deletion-aware
+early stopping, and `tau=0.15`. `experiments/paper_profile.py` checks every
+run against this profile and records any deviation in `dataset_summary.json`.
+Results from earlier local artifacts (100,000-row subsets, categorical hashing,
+the plain MLP, Adam, weight decay or gradient clipping) do not use this profile
+and should not be combined with runs of it.
+
+The prediction JS metric reported in the paper tables
+(`paper_metrics.prediction_js_distance_to_retrain`) is the Jensen–Shannon
+distance, the square root of the JS divergence. The divergence is also saved
+as `prediction_js_divergence_to_retrain`.

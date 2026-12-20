@@ -34,7 +34,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CONFIG = ROOT / "configs" / "datasense.yaml"
 DEFAULT_DATA_PATH = ROOT / "datasets" / "datasense"
-DEFAULT_TAUS = [0.20, 0.25, 0.35, 0.40]  # around the default tau = 0.30
+DEFAULT_TAUS = [0.05, 0.10, 0.20, 0.25]  # around the default tau = 0.15 (Table 12)
 DEFAULT_SEEDS = [7, 21, 42, 84, 123]
 
 # (CSV column, key in results.json["paper_metrics"], scale)

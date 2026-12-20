@@ -21,7 +21,8 @@ round.
 | `mlp` | Linear + ReLU layers (optional dropout), then a linear head | `hidden`, `dropout` |
 | `residual_mlp` | Input layer, `n_blocks` LayerNorm residual blocks, linear head | `width`, `n_blocks`, `dropout` |
 
-The paper profile uses `mlp` with `hidden: [128, 64]` and no dropout.
+The paper profile uses `residual_mlp` with `width: 256`, `n_blocks: 3` and
+`dropout: 0.1` (Section 6.1.2).
 
 Models must have **no buffers** (for example BatchNorm running statistics).
 Client updates are taken from the full state dict, but the partitioner only
@@ -111,7 +112,9 @@ retraining baseline ([Unlearning](07-unlearning.md)).
 
 ## Early stopping and checkpoint selection
 
-Disabled by default, because the paper profile runs all 15 rounds. When
+Disabled by default in code; the paper configs enable it, because the paper
+reports the checkpoint chosen by deletion-aware early stopping within at most
+40 rounds. When
 `federation.early_stopping.enabled` is true, after every round the server
 scores `θ_eff` on the reference set (metric `monitor`, default `f1_macro`) and
 keeps the best round, stopping after `patience` rounds without improvement once

@@ -60,7 +60,7 @@ to match the restored best round.
 | Data | `dataset_summary`, `paper_alignment`, `class_names` |
 | Quality | `global_before_unlearning`, `global_after_unlearning`, `retained_data_after_unlearning`, `forgotten_client_before`, `forgotten_client_after` (each a full [classification report](08-evaluation.md#classification-metrics)) |
 | Privacy | `mia_auc_before_unlearning`, `mia_auc_after_unlearning` |
-| Retraining | `retrain_seconds`, `retrain_global`, `retrain_forgotten_client`, `js_divergence_vs_retrain`, `parameter_distance_vs_retrain`, `unlearning_speedup_vs_retrain`, `mia_auc_retrain` (present when retraining is enabled) |
+| Retraining | `retrain_seconds`, `retrain_global`, `retrain_forgotten_client`, `js_divergence_vs_retrain`, `js_distance_vs_retrain`, `parameter_distance_vs_retrain`, `unlearning_speedup_vs_retrain`, `mia_auc_retrain` (present when retraining is enabled) |
 | Cost | `unlearning_seconds`, `erasable_memory_bytes_total`, `communication_bytes`, `server_routing_seconds`, `deletion_validation_seconds`, `server_overhead_seconds` |
 | Router | `shared_ratio`, `erasable_ratio`, `audit_rate`, `agreement_score_mean`, `usefulness_score_mean`, `redundancy_score_mean`, `locs_stability_mean`, `usefulness_calibration_mae` |
 | Objective | `task_loss_mean`, `locs_penalty_mean`, `total_loss_mean`, `weighted_locs_regularization_mean`, `locs_gradient_norm_mean`, `locs_gradient_nonzero_rounds`, `round_training_history` |

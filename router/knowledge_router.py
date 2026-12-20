@@ -6,7 +6,8 @@ Per communication round (Algorithm 1):
   3. Provisional score from cached R and I              — Eq. 23
      Audit set = scheduled union uncertain pairs        — Eq. 24
   4. Refresh redundancy R for audited pairs             — Eqs. 14–16
-  5. Initial sharedness S and preliminary mask m^0      — Eq. 25 / Algorithm 1
+  5. Initial sharedness S (Eq. 25); preliminary mask m^0 = σ(κ(S~ − τ))
+     from the provisional score                       — Algorithm 1, line 6
   6. Refresh LOCS I for audited pairs                    — Eqs. 17–20
   7. Apply the LOCS gate and final mask                  — Eqs. 26–27
   8. Split every block into shared and erasable parts   — Eq. 28
@@ -198,7 +199,9 @@ class KnowledgeRouter:
         for i in clients:
             for k in block_ids:
                 S0[(i, k)] = initial_sharedness(R_used[(i, k)], A[(i, k)], U[(i, k)], alpha)  # Eq. 25
-                m0[(i, k)] = initial_mask(S0[(i, k)], kappa, tau)
+                # Algorithm 1, line 6: the preliminary mask comes from the
+                # provisional score S~ (cached R and I, Eq. 23), not from S.
+                m0[(i, k)] = initial_mask(S_tilde[(i, k)], kappa, tau)
 
         # ---- 6. LOCS refresh for audited clients (Eqs. 17–20) -----------
         # Initial-mask-weighted updates used by the shared candidates.

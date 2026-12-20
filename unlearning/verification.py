@@ -5,6 +5,7 @@ f(x; theta_eff^{-i}) approximately equals f(x; theta_retrain^{-i}).
 
 Implemented verification metrics (modular — add more via VERIFIERS):
   * js_divergence         — functional prediction discrepancy
+  * js_distance           — square root of the JS divergence (paper metric)
   * parameter_distance    — L2 distance between θ_eff^{-i} and θ_retrain^{-i}
   * forgotten_client_gap  — accuracy on the forgotten client's data:
                             unlearned model vs retrain gold standard.
@@ -56,6 +57,25 @@ def js_divergence(
     return float(js.mean())
 
 
+@torch.no_grad()
+def js_distance(
+    model: nn.Module, theta_a: StateDict, theta_b: StateDict, X_test: torch.Tensor
+) -> float:
+    """Mean Jensen–Shannon distance between two models' predictions.
+
+    The JS distance is the square root of the JS divergence (natural log),
+    computed per sample and averaged over the test set. This is the
+    quantity reported as "JS distance" in Section 6.
+    """
+    p = _probs(model, theta_a, X_test).clamp_min(1e-12)
+    q = _probs(model, theta_b, X_test).clamp_min(1e-12)
+    m = 0.5 * (p + q)
+    kl_pm = (p * (p / m).log()).sum(dim=1)
+    kl_qm = (q * (q / m).log()).sum(dim=1)
+    js = (0.5 * kl_pm + 0.5 * kl_qm).clamp_min(0.0)
+    return float(js.sqrt().mean())
+
+
 def parameter_distance(theta_a: StateDict, theta_b: StateDict) -> float:
     """Parameter-space distance from the full-retraining reference."""
     sq = 0.0
@@ -91,6 +111,7 @@ def membership_inference_auc(
 
 VERIFIERS: Dict[str, Callable] = {
     "js_divergence": js_divergence,
+    "js_distance": js_distance,
     "parameter_distance": parameter_distance,
     "membership_inference_auc": membership_inference_auc,
 }

@@ -51,7 +51,7 @@ Per round, in this order (Algorithm 1):
    (Eq. 24). Round 0 therefore audits everything and fills the caches.
 3. **Refresh redundancy** for audited pairs.
 4. **Sharedness.** `S = R · (α·A + (1−α)·U)` (Eq. 25); preliminary mask
-   `m⁰ = sigmoid(κ·(S − τ))`.
+   `m⁰ = sigmoid(κ·(S̃ − τ))`, from the provisional score (Algorithm 1, line 6).
 5. **Refresh stability** for audited clients, using the `m⁰`-weighted updates.
 6. **Final score and mask.** `S* = I · S` (Eq. 26); `m = sigmoid(κ·(S* − τ))`
    (Eq. 27).
@@ -71,7 +71,7 @@ audited pairs.
 | Key (`router.`) | Paper value | Role |
 |-----------------|-------------|------|
 | `alpha` | 0.5 | Weight of agreement versus usefulness |
-| `tau` | 0.30 | Score threshold for sharing |
+| `tau` | 0.15 | Score threshold for sharing |
 | `kappa` | 12 | Steepness of the mask sigmoid |
 | `eta` | 1 | Step scale in usefulness and in the LOCS candidate models |
 | `gamma_u` | 50 | Sharpness of the usefulness sigmoid |

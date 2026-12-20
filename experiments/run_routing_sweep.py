@@ -3,7 +3,7 @@ DataSense with five clients.
 
 Changes one parameter at a time away from the paper's DataSense 5-client
 default in configs/datasense.yaml (K = blocks.n_groups = 4, T_R = 5,
-delta = 0.05, tau = 0.30), runs
+delta = 0.05, tau = 0.15), runs
 main.py for every seed, then writes one CSV row per setting with the mean and
 standard deviation over seeds of every column in the routing table.
 
@@ -45,7 +45,7 @@ PARAMS = {
     "T_R": ("router.T_R", "TR"),
     "delta": ("router.delta", "delta"),
 }
-DEFAULT_VALUES = {"K": [2, 3, 6], "T_R": [3, 7], "delta": [0.03, 0.08]}
+DEFAULT_VALUES = {"K": [1, 2, 3, 6], "T_R": [3, 7], "delta": [0.03, 0.08]}  # Table 13
 
 # (CSV column, key in results.json["paper_metrics"], scale)
 METRICS = [

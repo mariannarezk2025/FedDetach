@@ -77,7 +77,7 @@ Later steps win:
 |-----|-------------|---------|
 | `n_clients` | 5, 10, 20 | Number of clients (at least 2) |
 | `participation` | 1.0 | Fraction of clients sampled each round |
-| `rounds` | 15 | Communication rounds |
+| `rounds` | 40 | Maximum communication rounds |
 | `local_epochs` | 2 | Local epochs per round |
 | `batch_size` | 64 | Local batch size |
 | `lr` | 0.05 | SGD learning rate for clients, and for the server correction step |
@@ -95,24 +95,26 @@ Later steps win:
 | `rare_class_client` | `0` | Synthetic only: client that receives the rare class |
 | `rare_class_share` | `0.9` | Synthetic only: share of the rare class moved |
 
-### Optional non-paper settings
+### Optimizer and loss settings
 
-All are off by default, and turning any on marks the run as non-paper.
+The paper profile turns on Nesterov momentum and the class-weighted loss.
+Weight decay, label smoothing and gradient clipping are not part of it, and
+turning any of them on marks the run as non-paper.
 
-| Key | Default | Meaning |
-|-----|---------|---------|
-| `momentum`, `nesterov` | `0`, `false` | Client SGD momentum |
-| `weight_decay` | `0` | Client weight decay |
-| `label_smoothing` | `0` | Label smoothing in client and server losses |
-| `grad_clip_norm` | `0` | Gradient clipping for clients and the server step (0 disables) |
-| `class_balanced_loss` | `false` | Weight the loss by class rarity, using reference-set counts |
-| `class_weight_power` | `0.25` | Exponent of the class weights |
-| `class_weight_max` | `3.0` | Cap on a class weight |
-| `resolved_class_weights` | derived | Written by `main.py`; do not set by hand |
+| Key | Default | Paper value | Meaning |
+|-----|---------|-------------|---------|
+| `momentum`, `nesterov` | `0`, `false` | `0.9`, `true` | Client SGD momentum |
+| `weight_decay` | `0` | `0` | Client weight decay |
+| `label_smoothing` | `0` | `0` | Label smoothing in client and server losses |
+| `grad_clip_norm` | `0` | `0` | Gradient clipping for clients and the server step (0 disables) |
+| `class_balanced_loss` | `false` | `true` | Weight the loss by class rarity, using reference-set counts |
+| `class_weight_power` | `0.25` | `0.25` | Exponent of the class weights |
+| `class_weight_max` | `3.0` | `3.0` | Cap on a class weight |
+| `resolved_class_weights` | derived | derived | Written by `main.py`; do not set by hand |
 
 ### `federation.early_stopping`
 
-Off by default; see [Training](05-training.md#early-stopping-and-checkpoint-selection).
+Off by default in code and on in the paper configs (deletion-aware); see [Training](05-training.md#early-stopping-and-checkpoint-selection).
 
 | Key | Default | Meaning |
 |-----|---------|---------|

@@ -33,7 +33,12 @@ from federated.client import FederatedClient
 from federated.server import FederatedServer
 from models.mlp import build_model
 from unlearning.structural_detachment import structural_detach
-from unlearning.verification import js_divergence, membership_inference_auc, parameter_distance
+from unlearning.verification import (
+    js_distance,
+    js_divergence,
+    membership_inference_auc,
+    parameter_distance,
+)
 
 
 def set_seed(seed: int) -> None:
@@ -322,6 +327,7 @@ def main() -> None:
                 "retrain_forgotten_client": classification_report(model, theta_retrain, Xf, yf, class_names),
                 # Behavioral discrepancy from the full-retraining reference.
                 "js_divergence_vs_retrain": js_divergence(model, theta_unlearned, theta_retrain, X_test),
+                "js_distance_vs_retrain": js_distance(model, theta_unlearned, theta_retrain, X_test),
                 "parameter_distance_vs_retrain": parameter_distance(theta_unlearned, theta_retrain),
                 "unlearning_speedup_vs_retrain": retrain_seconds / max(unlearn_seconds, 1e-9),
                 "mia_auc_retrain": membership_inference_auc(
@@ -339,7 +345,8 @@ def main() -> None:
         "mcc": report_after["matthews_corrcoef"],
         "fpr": report_after["false_positive_rate"],
         "retain_accuracy": report_retained["accuracy"],
-        "prediction_js_distance_to_retrain": results.get("js_divergence_vs_retrain"),
+        "prediction_js_distance_to_retrain": results.get("js_distance_vs_retrain"),
+        "prediction_js_divergence_to_retrain": results.get("js_divergence_vs_retrain"),
         "mia_auc_before": mia_before,
         "mia_auc_after": mia_after,
         "mia_auc_retrain": results.get("mia_auc_retrain"),

@@ -13,7 +13,7 @@ still be detected, and what it all costs.
 
 | Data | Default size | Used for |
 |------|--------------|----------|
-| Global test set | 20% of rows (`test_fraction`) | Accuracy and F1 before, after, and for the retrained model; JS divergence |
+| Global test set | 20% of rows (`test_fraction`) | Accuracy and F1 before, after, and for the retrained model; JS distance and divergence |
 | Retained clients' data | All clients except the forgotten one | Retain accuracy after unlearning |
 | Forgotten client's data | The forgotten client's rows | Accuracy before and after; "members" in membership inference |
 | Server reference set | 5% of rows (`ref_fraction`) | Routing signals, server objective, early stopping. Not reported as a result. |
@@ -48,7 +48,7 @@ assumed to be benign.
 |--------|------------|---------|
 | Retain accuracy | Accuracy of the unlearned model on the retained clients' data | Should stay high |
 | Forgotten-client accuracy | Accuracy on the forgotten client's rows, before and after | Compare with the retrained model |
-| JS divergence to retrain | Mean Jensen-Shannon divergence between the softmax outputs of the unlearned and retrained models on the test set | 0 means identical predictions |
+| JS distance to retrain | Mean Jensen-Shannon distance (square root of the JS divergence) between the softmax outputs of the unlearned and retrained models on the test set; this is the paper metric. The divergence is also saved | 0 means identical predictions |
 | Parameter distance to retrain | L2 distance between the two parameter sets | Smaller is closer |
 | Membership-inference AUC | ROC-AUC of an attack that scores each row by the probability the model gives its true class. Forgotten-client rows are "members", test rows are "non-members". | Near 0.5 means weak evidence of membership; the retrained model's value is the reference |
 | Speedup | `retrain_seconds / unlearning_seconds` | How much faster detachment is |
@@ -81,6 +81,6 @@ the mean gap between first-order and exact usefulness when
 ## Verification registry
 
 `unlearning/verification.py` exposes `VERIFIERS`, a dictionary of the three
-functions (`js_divergence`, `parameter_distance`, `membership_inference_auc`)
+functions (`js_divergence`, `js_distance`, `parameter_distance`, `membership_inference_auc`)
 to make adding a metric easy. `main.py` currently calls the functions
 directly.

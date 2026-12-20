@@ -28,19 +28,20 @@ def paper_alignment_issues(
 
     expected = {
         "federation.participation": 1.0,
-        "federation.rounds": 15,
+        "federation.rounds": 40,
         "federation.local_epochs": 2,
         "federation.batch_size": 64,
         "federation.lr": 0.05,
         "federation.ref_fraction": 0.05,
         "federation.test_fraction": 0.20,
-        "model.name": "mlp",
-        "model.hidden": [128, 64],
-        "model.dropout": 0.0,
+        "model.name": "residual_mlp",
+        "model.width": 256,
+        "model.n_blocks": 3,
+        "model.dropout": 0.1,
         "blocks.scheme": "layer_group",
         "blocks.n_groups": 4,
         "router.alpha": 0.5,
-        "router.tau": 0.30,
+        "router.tau": 0.15,
         "router.kappa": 12.0,
         "router.eta": 1.0,
         "router.gamma_u": 50.0,
@@ -63,20 +64,34 @@ def paper_alignment_issues(
             f"federation.n_clients={client_count}; paper evaluates only 5, 10, or 20"
         )
 
+    # Section 6.1.2: SGD with Nesterov momentum 0.9 and a class-weighted
+    # cross-entropy loss.
+    paper_optimizer = {
+        "federation.momentum": 0.9,
+        "federation.nesterov": True,
+        "federation.class_balanced_loss": True,
+    }
+    for path, wanted in paper_optimizer.items():
+        actual = _get(cfg, path)
+        if actual != wanted:
+            issues.append(f"{path}={actual!r}; paper profile requires {wanted!r}")
     non_paper_optimizer = {
-        "federation.momentum": (0.0, 0, None),
         "federation.weight_decay": (0.0, 0, None),
-        "federation.nesterov": (False, None),
         "federation.label_smoothing": (0.0, 0, None),
         "federation.grad_clip_norm": (0.0, 0, None),
-        "federation.class_balanced_loss": (False, None),
     }
     for path, allowed in non_paper_optimizer.items():
         actual = _get(cfg, path)
         if actual not in allowed:
             issues.append(f"{path}={actual!r} is not part of the paper optimizer")
-    if bool(_get(cfg, "federation.early_stopping.enabled", False)):
-        issues.append("early stopping is enabled; the paper runs all 15 rounds")
+    # Section 6.1.2: the reported model is chosen by deletion-aware early
+    # stopping within the 40-round budget.
+    if not bool(_get(cfg, "federation.early_stopping.enabled", False)):
+        issues.append("early stopping is disabled; the paper selects the "
+                      "checkpoint by deletion-aware early stopping")
+    if not bool(_get(cfg, "federation.early_stopping.deletion_aware.enabled", False)):
+        issues.append("deletion-aware checkpoint selection is disabled; the "
+                      "paper requires it")
 
     profile = _get(cfg, f"dataset.{dataset_name}", {})
     if profile.get("max_rows") is not None:
